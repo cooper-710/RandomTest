@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MLB Live Pitch Predictor</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8f8f8;
+      margin: 20px;
+    }
+    h1 {
+      color: #222;
+    }
+    form {
+      margin-bottom: 15px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      background: #fff;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px 12px;
+      text-align: center;
+    }
+    th {
+      background: #eee;
+    }
+    #status {
+      margin-top: 10px;
+      font-size: 0.9em;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <h1>MLB Live Pitch Predictor</h1>
+
+  <form id="dateForm">
+    Date (YYYY-MM-DD): 
+    <input type="date" id="dateInput" />
+    <button type="submit">Load Predictions</button>
+  </form>
+
+  <table id="predictionsTable">
+    <thead>
+      <tr>
+        <th>GamePk</th>
+        <th>Predicted Next Pitch</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div id="status">Waiting for data...</div>
+
+  <script>
+    async function loadPredictions(date) {
+      document.getElementById("status").innerText = "Loading...";
+      const url = `http://localhost:8000/?date=${date}`;
+      try {
+        const res = await fetch(url);
+        const html = await res.text();
+        // extract the table rows from the server’s HTML
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, "text/html");
+        const rows = doc.querySelectorAll("table tr");
+        const tbody = document.querySelector("#predictionsTable tbody");
+        tbody.innerHTML = "";
+        rows.forEach((row, idx) => {
+          if (idx === 0) return; // skip header
+          tbody.appendChild(row.cloneNode(true));
+        });
+        document.getElementById("status").innerText = "Updated.";
+      } catch (err) {
+        document.getElementById("status").innerText = "Error loading predictions.";
+      }
+    }
+
+    document.getElementById("dateForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const date = document.getElementById("dateInput").value;
+      if (date) loadPredictions(date);
+    });
+
+    // auto-load today
+    const today = new Date().toISOString().slice(0,10);
+    document.getElementById("dateInput").value = today;
+    loadPredictions(today);
+  </script>
+</body>
+</html>
